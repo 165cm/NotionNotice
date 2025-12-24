@@ -21,7 +21,7 @@
 
 ### 1. コードを入手する
 以下のGithubリポジトリで公開しています。
-[リンク: NotionNotice (Github)]
+[GitHub - NotionNotice](https://github.com/165cm/NotionNotice)
 
 ### 2. Google Apps Scriptに貼る
 ブラウザでGASを開き、コードをペーストします。

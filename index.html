@@ -1,5 +1,6 @@
 <!DOCTYPE html>
 <html lang="ja">
+
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -7,10 +8,13 @@
     <style>
         :root {
             --primary: #2e2e2e;
-            --accent: #e16259; /* Notion Red-ish */
-            --bg: #f7f7f5; /* Notion Base */
+            --accent: #e16259;
+            /* Notion Red-ish */
+            --bg: #f7f7f5;
+            /* Notion Base */
             --text: #37352f;
         }
+
         body {
             font-family: 'Inter', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
             background-color: var(--bg);
@@ -22,28 +26,33 @@
             flex-direction: column;
             min-height: 100vh;
         }
+
         header {
             background: white;
             padding: 2rem 1rem;
             text-align: center;
             border-bottom: 1px solid #ddd;
         }
+
         h1 {
             font-size: 2.5rem;
             margin-bottom: 0.5rem;
             color: var(--primary);
         }
+
         .hero {
             max-width: 800px;
             margin: 4rem auto;
             text-align: center;
             padding: 0 1rem;
         }
+
         .tagline {
             font-size: 1.25rem;
             color: #666;
             margin-bottom: 2rem;
         }
+
         .btn {
             display: inline-block;
             background-color: var(--primary);
@@ -54,10 +63,12 @@
             font-weight: bold;
             transition: transform 0.2s, background-color 0.2s;
         }
+
         .btn:hover {
             transform: translateY(-2px);
             background-color: #000;
         }
+
         .features {
             max-width: 900px;
             margin: 0 auto 4rem;
@@ -66,25 +77,30 @@
             gap: 2rem;
             padding: 0 1rem;
         }
+
         .feature-card {
             background: white;
             padding: 2rem;
             border-radius: 12px;
-            box-shadow: 0 4px 6px rgba(0,0,0,0.05);
+            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.05);
             border: 1px solid #eee;
         }
+
         .feature-icon {
             font-size: 2rem;
             margin-bottom: 1rem;
         }
+
         .steps {
             background: white;
             padding: 4rem 1rem;
         }
+
         .steps-container {
             max-width: 800px;
             margin: 0 auto;
         }
+
         .code-preview {
             background: #2d2d2d;
             color: #f8f8f2;
@@ -95,6 +111,7 @@
             font-family: monospace;
             margin: 2rem 0;
         }
+
         footer {
             margin-top: auto;
             background: #37352f;
@@ -102,9 +119,13 @@
             text-align: center;
             padding: 2rem;
         }
-        a { color: var(--accent); }
+
+        a {
+            color: var(--accent);
+        }
     </style>
 </head>
+
 <body>
 
     <header>
@@ -118,7 +139,7 @@
             「Notionの通知、気づかない問題」を解決します。<br>
             Google Apps Script (GAS) を使った、個人利用に最適な無料ソリューション。
         </p>
-        <a href="https://github.com/YourGitHubUserName/NotionNotice" class="btn">GitHubでコードを見る &rarr;</a>
+        <a href="https://github.com/165cm/NotionNotice" class="btn">GitHubでコードを見る &rarr;</a>
     </div>
 
     <div class="features">
@@ -143,16 +164,17 @@
         <div class="steps-container">
             <h2>本当にカンタンです。</h2>
             <p>設定はたったのこれだけ。従来の複雑なAPI連携はいりません。</p>
-            
+
             <div class="code-preview">
                 // 設定エリアを埋めるだけ<br>
                 const NOTION_API_KEY = 'secret_xxxx...';<br>
                 const DATABASE_ID = 'abcdef123...';<br>
                 const TARGET_EMAIL = 'me@gmail.com';
             </div>
-            
+
             <p style="text-align: center;">
-                <a href="https://github.com/YourGitHubUserName/NotionNotice" style="text-decoration: underline;">詳しい設定手順はこちら (GitHub)</a>
+                <a href="https://github.com/165cm/NotionNotice" style="text-decoration: underline;">詳しい設定手順はこちら
+                    (GitHub)</a>
             </p>
         </div>
     </div>
@@ -162,4 +184,5 @@
     </footer>
 
 </body>
+
 </html>

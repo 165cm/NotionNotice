@@ -4,7 +4,7 @@ Notionのデータベース更新をトリガーに通知を送る実装は、Za
 そこで、**Google Apps Script (GAS)** と **Notion API** を組み合わせて、完全に無料で、かつメンテナンスフリーな通知システムを構築しました。
 
 ## リポジトリ
-[GitHub - NotionNotice](https://github.com/YourGitHubUserName/NotionNotice)
+[GitHub - NotionNotice](https://github.com/165cm/NotionNotice)
 
 ## 技術的なポイント
 
