@@ -1,53 +1,48 @@
 /**
  * Notion New Page Notification Script
- * Version: 1.0.0
+ * Version: 1.1.0
  * 
- * このスクリプトは、Notionのデータベースに新しいページが追加されたことを検知し、
- * Gmailに通知を送るためのものです。
- * 
- * 詳しい設定方法は、同梱の README.md または GitHubリポジトリを参照してください。
+ * Notionのデータベースに新しいページが追加されたら、Gmailに通知を送ります。
+ * 以下の「設定エリア」の3箇所だけ書き換えればすぐに動きます。
  */
 
 // ==========================================
-// 1. 設定エリア (CONFIGURATION)
+// 1. 設定エリア (ここだけ書き換えてください！)
 // ==========================================
 
-// 【必須】 Notionの「内部インテグレーション」から取得したシークレットキー
-// 例: "secret_abc123..."
-const NOTION_API_KEY = PropertiesService.getScriptProperties().getProperty('NOTION_API_KEY') || 'ここにAPIキーを貼り付けてください';
+// 【必須】 NotionのAPIキー (シークレット)
+// インテグレーション作成時に取得した "secret_" から始まる文字列
+const NOTION_API_KEY = '';
 
-// 【必須】 通知を受け取りたいNotionデータベースのID
-// データベースのURLに含まれる32桁の英数字です
-const DATABASE_ID = PropertiesService.getScriptProperties().getProperty('DATABASE_ID') || 'ここにデータベースIDを貼り付けてください';
+// 【必須】 データベースID
+// データベースのURLに含まれる32桁の英数字
+const DATABASE_ID = '';
 
 // 【任意】 通知先のメールアドレス
-// 指定しない場合(空欄の場合)は、このスクリプトを実行しているGoogleアカウントのメールアドレスに届きます
-const TARGET_EMAIL = PropertiesService.getScriptProperties().getProperty('TARGET_EMAIL') || ''; 
+// 空欄 '' のままだと、このスクリプトを実行している人のGmailに届きます
+const TARGET_EMAIL = '';
 
 
+// 👇 ここから下は変更しなくてOKです (難しいプログラムが書いてあります) 👇
 // ==========================================
-// 2. メイン処理 (この関数をトリガー設定します)
-// ==========================================
+
+/**
+ * メイン処理: この関数をトリガー設定してください
+ */
 function checkNotionUpdates() {
-  // 設定チェック
-  if (NOTION_API_KEY.includes('APIキーを貼り付け')) {
-    console.error('エラー: NOTION_API_KEY が設定されていません。コードの「設定エリア」を確認してください。');
-    return;
-  }
+  // 1. 設定値のチェック
+  const config = getConfig();
+  if (!config) return; // エラーメッセージはgetConfig内で表示済み
 
-  // 通知先アドレスの確定
-  const recipient = TARGET_EMAIL || Session.getActiveUser().getEmail();
-
-  // 前回チェックした時刻を取得
-  const props = PropertiesService.getScriptProperties();
-  const lastChecked = props.getProperty('LAST_CHECKED_TIME');
+  // 2. 前回チェック時刻の取得 (PropertiesServiceは裏で使用します)
+  const scriptProperties = PropertiesService.getScriptProperties();
+  const lastChecked = scriptProperties.getProperty('LAST_CHECKED_TIME');
   const now = new Date().toISOString();
   
-  // フィルタ設定
+  // 3. 検索条件(フィルタ)の作成
   let filter;
-  
   if (lastChecked) {
-    // 前回実行時より後に作成されたページを探す
+    // 前回以降に作成されたページのみ取得
     filter = {
       "timestamp": "created_time",
       "created_time": {
@@ -55,86 +50,108 @@ function checkNotionUpdates() {
       }
     };
   } else {
-    // 初回実行時
-    console.log("初回実行を検知しました。現在の時刻を基準点として保存します。");
-    // 通知は送らず、時刻だけ保存して終了
-    props.setProperty('LAST_CHECKED_TIME', now);
+    // 初回実行時: 通知は飛ばさず、現在の時刻だけ記録して終了
+    console.log("⚡ 初回実行: 基準時刻を保存しました。通知は次回以降から送信されます。");
+    scriptProperties.setProperty('LAST_CHECKED_TIME', now);
     
-    // 設定完了のテストメールだけ送る
+    // 設定成功の確認メールを送る
     GmailApp.sendEmail(
-      recipient, 
-      "【Notion通知】設定が完了しました", 
-      "スクリプトの初期設定が成功しました。\n以後、新しいページが追加されるとこのアドレスに通知が届きます。"
+      config.recipient, 
+      "【Notion通知】設定完了のお知らせ", 
+      "スクリプトの初期設定が成功しました！\n以後、Notionに新しいページが追加されるとこのアドレスに通知が届きます。\n\n現在の設定:\n・DB ID: " + config.dbId
     );
     return;
   }
 
+  // 4. Notion APIへのアクセス
   try {
-    const response = fetchNotionPages(filter);
+    const response = fetchNotionPages(config.apiKey, config.dbId, filter);
     const pages = response.results;
 
     if (pages && pages.length > 0) {
-      console.log(`${pages.length} 件の新しいページが見つかりました。`);
+      console.log(`🔔 ${pages.length} 件の新しいページが見つかりました。`);
       
       pages.forEach(page => {
-        const title = getPageTitle(page);
-        const url = page.url;
-        const createdTime = new Date(page.created_time).toLocaleString('ja-JP', { timeZone: 'Asia/Tokyo' });
-        
-        const subject = `[Notion] 新着: ${title}`;
-        const body = `
-Notionデータベースに新しいページが追加されました。
-
-■ タイトル
-${title}
-
-■ 作成日時
-${createdTime}
-
-■ リンク
-${url}
-
--------------------------------------
-※このメールはGoogle Apps Scriptから自動送信されています。
-`;
-        // メール送信
-        GmailApp.sendEmail(recipient, subject, body);
+        sendNotification(config.recipient, page);
       });
       
     } else {
-      console.log("新しいページはありませんでした。");
+      console.log("💤 新しいページはありませんでした。");
     }
 
-    // チェック完了時刻を更新
-    props.setProperty('LAST_CHECKED_TIME', now);
+    // 5. 最終チェック時刻を更新
+    scriptProperties.setProperty('LAST_CHECKED_TIME', now);
 
   } catch (e) {
-    console.error("実行エラーが発生しました: " + e.toString());
-    // エラー時は自分に通知して気づけるようにする
-    GmailApp.sendEmail(recipient, "[エラー] Notion通知スクリプト", "スクリプトの実行中にエラーが発生しました:\n\n" + e.toString());
+    console.error("❌ エラー発生: " + e.toString());
+    GmailApp.sendEmail(config.recipient, "[エラー] Notion通知bot", "スクリプト実行中にエラーが発生しました:\n" + e.toString());
   }
 }
 
-// ==========================================
-// 3. 内部用・補助関数 (ここから下は変更不要)
-// ==========================================
+// -------------------------------------------------------------
+// 以下、裏方の便利関数たち
+// -------------------------------------------------------------
 
-function fetchNotionPages(filter) {
-  const url = `https://api.notion.com/v1/databases/${DATABASE_ID}/query`;
-  
-  // 一度に取得する件数（大量通知防止のため10件に制限）
-  const payload = {
-    "page_size": 10
-  };
-  
-  if (filter) {
-    payload["filter"] = filter;
+/**
+ * 設定値を読み込み、不足があればエラーを出力する
+ */
+const getConfig = () => {
+  // ユーザーが設定エリアに書いた値を優先し、
+  // もし空ならScriptProperties(上級者向け設定)を見に行くハイブリッド仕様
+  const apiKey = NOTION_API_KEY || PropertiesService.getScriptProperties().getProperty('NOTION_API_KEY');
+  const dbId = DATABASE_ID || PropertiesService.getScriptProperties().getProperty('DATABASE_ID');
+  const email = TARGET_EMAIL || PropertiesService.getScriptProperties().getProperty('TARGET_EMAIL') || Session.getActiveUser().getEmail();
+
+  if (!apiKey || apiKey === '') {
+    console.error('⛔ エラー: [NOTION_API_KEY] が空欄です。コード一番上の設定エリアに入力してください。');
+    return null;
   }
+  if (!dbId || dbId === '') {
+    console.error('⛔ エラー: [DATABASE_ID] が空欄です。コード一番上の設定エリアに入力してください。');
+    return null;
+  }
+
+  return { apiKey, dbId, recipient: email };
+};
+
+/**
+ * 1件分の通知メールを送る
+ */
+function sendNotification(recipient, page) {
+  const title = getPageTitle(page);
+  const createdTime = new Date(page.created_time).toLocaleString('ja-JP', { timeZone: 'Asia/Tokyo' });
+  const url = page.url;
+  
+  const subject = `[Notion] 新着: ${title}`;
+  const body = `
+Notionに新しいページが追加されました！
+
+📄 タイトル
+${title}
+
+📅 作成日時
+${createdTime}
+
+🔗 リンク
+${url}
+
+-------------------------------------
+`;
+  GmailApp.sendEmail(recipient, subject, body);
+}
+
+/**
+ * Notion APIを叩いてページ一覧を取得する
+ */
+function fetchNotionPages(apiKey, dbId, filter) {
+  const url = `https://api.notion.com/v1/databases/${dbId}/query`;
+  const payload = { "page_size": 10 }; // 1回の最大通知数
+  if (filter) payload["filter"] = filter;
 
   const options = {
     "method": "post",
     "headers": {
-      "Authorization": `Bearer ${NOTION_API_KEY}`,
+      "Authorization": `Bearer ${apiKey}`,
       "Notion-Version": "2022-06-28",
       "Content-Type": "application/json"
     },
@@ -146,26 +163,24 @@ function fetchNotionPages(filter) {
   const json = JSON.parse(response.getContentText());
 
   if (response.getResponseCode() !== 200) {
-    throw new Error(`Notion APIエラー (${json.code}): ${json.message}`);
+    throw new Error(`Notion API Error (${json.code}): ${json.message}`);
   }
-
   return json;
 }
 
-// ページのタイトルプロパティを安全に取得する関数
+/**
+ * ページのプロパティからタイトルを抽出する
+ */
 function getPageTitle(page) {
   const props = page.properties;
-  let title = "タイトルなし";
-
   // プロパティの中から "title" タイプを探す
   for (const key in props) {
     if (props[key].type === "title") {
-      const titleArray = props[key].title;
-      if (titleArray && titleArray.length > 0) {
-        title = titleArray.map(t => t.plain_text).join("");
+      const titleObj = props[key].title;
+      if (titleObj && titleObj.length > 0) {
+        return titleObj.map(t => t.plain_text).join("");
       }
-      break;
     }
   }
-  return title;
+  return "無題";
 }
